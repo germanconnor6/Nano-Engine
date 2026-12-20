@@ -1,0 +1,19 @@
+# Compiled objects & binaries
+*.o
+*.a
+*.so
+qwen4_cli
+qwen4_packer
+test_loader
+test_phase2
+
+# Model weights & runtime profiles
+*.gguf
+*.bin
+expert-profile.bin
+
+# Logs & temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
