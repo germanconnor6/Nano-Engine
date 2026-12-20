@@ -26,6 +26,48 @@ A zero-dependency C11 + CUDA (`sm_87`) inference engine built from scratch (no `
 
 ---
 
+## Jetson Orin Nano 8GB Setup (Headless & Max Performance)
+
+On a stock JetPack / Ubuntu desktop install, GNOME (`gdm3`), ZRAM, and background daemons consume ~1.2–1.8 GiB of unified RAM, which leaves too little headroom for 64K context runs (`~6.0 GiB` total system RAM). Before running **Nano-Engine**, switch to headless mode and lock clocks to `MAXN_SUPER`:
+
+### 1. Power Mode & Clocks
+
+```bash
+sudo nvpmodel -m 2     # MAXN_SUPER (maximum power/performance profile)
+sudo jetson_clocks     # Lock CPU/GPU/EMC clocks to max (eliminates DVFS stalls)
+```
+
+### 2. Free RAM (Disable Desktop GUI & Heavy Daemons)
+
+Stop the desktop session temporarily (until next reboot):
+
+```bash
+sudo systemctl stop gdm3
+# Optional: stop other memory-heavy services if installed
+sudo systemctl stop ollama docker snapd 2>/dev/null || true
+```
+
+Or boot directly into headless console mode permanently (recommended for dedicated inference/SSH):
+
+```bash
+sudo systemctl set-default multi-user.target
+sudo reboot
+# To restore the desktop environment later:
+# sudo systemctl set-default graphical.target
+```
+
+### 3. Disable ZRAM (Recommended on 8 GB Unified Memory)
+
+JetPack enables ZRAM by default, which compresses pages inside RAM and competes with CUDA/expert cache allocations. Prefer a small NVMe swapfile over ZRAM and verify available memory before launching:
+
+```bash
+sudo swapoff -a
+# (Optional) Create/enable a 2 GiB NVMe swapfile if needed, then verify RAM:
+free -h   # Recommended: >= 6.5 GiB available before launching Nano-Engine
+```
+
+---
+
 ## Model Download (Unmodified GGUF Weights)
 
 No weight conversion, pruning, or fine-tuning is required—the engine uses the original unmodified **Unsloth `Qwen4-35B-A3B-GGUF` (`UD-Q3_K_XL`)** shards:
@@ -44,6 +86,8 @@ What `qwen4_packer` does:
 ## Build
 
 ```bash
+git clone https://github.com/germanconnor6/Nano-Engine.git
+cd Nano-Engine
 make all
 ```
 
@@ -183,6 +227,15 @@ All runs below use `--kv q8 --mtp 1 --temp 0` with `UD-Q3_K_XL` and sub-block CU
 | Multi-turn Pi Agent Session | `64K` | `--exp-min-ratio 0.25` | `100.5–103.6 tok/s` (cold) | ~10–14 tok/s | 100% prefix reuse on turns | `~6.0 GiB` |
 
 *(GQA Split-K FlashDecoding QUAD across 10 layers at `seq_len = 65536`: `26.68 ms` FP16 / `32.21 ms` INT8 for `B=1`, and `41.37 ms` FP16 / `48.25 ms` INT8 for `B=2`.)*
+
+---
+
+## Other Jetson Boards (Untested — e.g. Orin NX 16GB)
+
+**Nano-Engine** was developed and verified exclusively on **Jetson Orin Nano 8GB (`sm_87`, PCIe Gen3 x4)**. I do not own an **Orin NX 16GB**, so behavior on it is **untested**, though it uses the same `sm_87` Ampere GPU architecture and could theoretically run significantly faster due to:
+
+- **16 GB unified memory**: allows caching a much larger fraction of the `15.45 GiB` `qwen4_experts.bin` in LPDDR5 instead of streaming from SSD (note: the default `--cache-mb 0` auto-tuner targets `<6.2 GiB` for 8 GB boards, so on a 16 GB board you can raise `--cache-mb` manually, e.g. `--cache-mb 10240`).
+- **PCIe Gen4 x4**: higher NVMe sequential/random throughput for expert cache misses and Shard-2 PLE lookups compared to PCIe Gen3 x4 on Orin Nano.
 
 ---
 
