@@ -1,4 +1,4 @@
-# Qwen4-35B-A3B Bare-Metal Engine for Jetson Orin Nano 8GB
+# Nano-Engine — Bare-Metal Qwen4-35B-A3B Engine for Jetson Orin Nano 8GB
 
 A zero-dependency C11 + CUDA (`sm_87`) inference engine built from scratch (no `llama.cpp`, no `ollama`, no Python runtime) to run **Qwen4-35B-A3B (`UD-Q3_K_XL`)** at up to **64K context** inside an **8 GB unified-memory NVIDIA Jetson Orin Nano** while leaving ~1+ GiB of system RAM free.
 
@@ -8,7 +8,7 @@ A zero-dependency C11 + CUDA (`sm_87`) inference engine built from scratch (no `
 
 - **Zero-copy NVMe Expert Streaming (`O_DIRECT`)**: 6-CPU-worker ring buffer using 128 KiB stripes + router lookahead (`--exp-min-ratio` adaptive pruning + 10-layer SLRU+LFU RAM cache + startup pre-warm).
 - **In-Place Shard-2 PLE Table**: Indexes the 10.73 GiB per-layer embedding/auxiliary shard directly from NVMe without duplicating weights into RAM.
-- **INT8 (`q8`) & FP16 (`f16`) KV Cache**: Supports up to **65,536 tokens** (`--ctx 65536 --kv q8`) with **GQA Split-K FlashDecoding QUAD** custom CUDA kernels.
+- **INT8 (`q8`) & FP16 (`fp16`) KV Cache**: Supports up to **65,536 tokens** (`--ctx 65536 --kv q8`) with **GQA Split-K FlashDecoding QUAD** custom CUDA kernels.
 - **Native MTP Speculative Decoding (`--mtp 1`)**: Uses the `blk.40` speculative head (`B=2` fused verification) reaching **>90% acceptance** on code and **~1.9 tok/step**.
 - **Sub-Block CUDA Graphs**: Captures graph replay chunks across Decode layers (`--no-graphs` to disable).
 - **OpenAI-Compatible HTTP/SSE Server (`--serve`)**: Supports multi-turn `AsstSpan` KV + Gated DeltaNet prefix cache reuse and JSON-schema typed `tool_calls` for local coding agents such as **Pi Coding Agent**.
@@ -183,3 +183,9 @@ All runs below use `--kv q8 --mtp 1 --temp 0` with `UD-Q3_K_XL` and sub-block CU
 | Multi-turn Pi Agent Session | `64K` | `--exp-min-ratio 0.25` | `100.5–103.6 tok/s` (cold) | ~10–14 tok/s | 100% prefix reuse on turns | `~6.0 GiB` |
 
 *(GQA Split-K FlashDecoding QUAD across 10 layers at `seq_len = 65536`: `26.68 ms` FP16 / `32.21 ms` INT8 for `B=1`, and `41.37 ms` FP16 / `48.25 ms` INT8 for `B=2`.)*
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
