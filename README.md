@@ -2,6 +2,9 @@
 
 A zero-dependency C11 + CUDA (`sm_87`) inference engine built from scratch (no `llama.cpp`, no `ollama`, no Python runtime) to run **Qwen4-35B-A3B (`UD-Q3_K_XL`)** at up to **64K context** inside an **8 GB unified-memory NVIDIA Jetson Orin Nano** while leaving ~1+ GiB of system RAM free.
 
+> [!WARNING]
+> **Thermal & SSD Recommendation:** Because Nano-Engine continuously streams MoE experts and PLE tables directly from NVMe (`O_DIRECT`), sustained inference places heavy read load on the storage controller. It is **strongly recommended** to use a high-quality NVMe SSD with a **passive heatsink** and keep the Jetson in a **well-cooled, ventilated area** to avoid thermal throttling.
+
 ---
 
 ## Key Features
@@ -19,7 +22,7 @@ A zero-dependency C11 + CUDA (`sm_87`) inference engine built from scratch (no `
 ## Requirements
 
 - **Hardware**: NVIDIA Jetson Orin Nano 8GB (`sm_87`), fast NVMe SSD (tested on Samsung PM9A1 512 GB) with **~60 GiB free space** (~28.8 GiB for the two GGUF shards + ~18.0 GiB for the packed `qwen4_fixed.bin` / `qwen4_experts.bin` files; GGUF Shard 1 can be removed after packing, while Shard 2 is kept in-place for PLE).
-- **OS / Toolchain**: JetPack / Ubuntu Linux with `gcc` (C11), `nvcc` (CUDA Toolkit), `make`, and `curl` (for `--pull`).
+- **OS / Toolchain**: **JetPack 7.2.2** (Ubuntu Linux with `gcc` (C11), `nvcc` (CUDA Toolkit), `make`, and `curl` for `--pull`).
 - **Recommended System State**:
   - `nvpmodel` in `MAXN_SUPER` (25W) and `jetson_clocks` active.
   - Headless boot (`multi-user.target`) to keep desktop memory overhead minimal and stay safely under ~6.1 GiB total system RAM.
